@@ -8,6 +8,7 @@ on:
       - "*.zip"
       - ".source-zip-parts/**"
       - ".github/workflows/build.yml"
+      - ".github/patches/**"
 
 permissions:
   contents: write
@@ -74,6 +75,8 @@ jobs:
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
           test -f "$APP_DIR/package-lock.json"
           test -f "$APP_DIR/src/manifest.json"
+          echo "Applying repository source patches..."
+          (cd "$APP_DIR" && patch -p1 --forward < "$GITHUB_WORKSPACE/.github/patches/search-and-first-run-welcome.patch")
 
       - name: Install locked dependencies
         run: npm ci
@@ -96,19 +99,19 @@ jobs:
             cat build.log
             exit 1
           fi
-          cp "$RPK" "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.6.rpk"
-          test -s "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.6.rpk"
+          cp "$RPK" "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.7.rpk"
+          test -s "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.7.rpk"
           if [ "$BUILD_STATUS" -ne 0 ]; then
             echo "ERROR: npm run build returned a non-zero exit code."
             exit "$BUILD_STATUS"
           fi
-          ls -lh "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.6.rpk"
+          ls -lh "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.7.rpk"
 
       - name: Upload RPK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HyperSurf-RU-EN-v0.3.6-RPK
-          path: HyperSurf_RU_EN-v0.3.6.rpk
+          name: HyperSurf-RU-EN-v0.3.7-RPK
+          path: HyperSurf_RU_EN-v0.3.7.rpk
           if-no-files-found: error
           retention-days: 30
 
@@ -116,11 +119,11 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.6
-          name: HyperSurf RU/EN v0.3.6
+          tag_name: v0.3.7
+          name: HyperSurf RU/EN v0.3.7
           body: |
             Community Russian/English localization of HyperSurf for VelaOS.
             Built automatically. Physical-watch validation is still required.
           prerelease: true
           overwrite_files: true
-          files: HyperSurf_RU_EN-v0.3.6.rpk
+          files: HyperSurf_RU_EN-v0.3.7.rpk
