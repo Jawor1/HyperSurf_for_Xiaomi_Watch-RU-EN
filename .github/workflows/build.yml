@@ -51,7 +51,7 @@ jobs:
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
           test -f "$APP_DIR/package-lock.json"
           test -f "$APP_DIR/src/manifest.json"
-          echo "Applying source fixes for HyperSurf RU/EN 0.3.7..."
+          echo "Applying source fixes for HyperSurf RU/EN 0.3.8..."
           python3 "$GITHUB_WORKSPACE/.github/scripts/apply_fixes.py" "$APP_DIR"
 
       - name: Install locked dependencies
@@ -75,19 +75,19 @@ jobs:
             cat build.log
             exit 1
           fi
-          cp "$RPK" "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.7.rpk"
-          test -s "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.7.rpk"
+          cp "$RPK" "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.8.rpk"
+          test -s "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.8.rpk"
           if [ "$BUILD_STATUS" -ne 0 ]; then
             echo "ERROR: npm run build returned a non-zero exit code."
             exit "$BUILD_STATUS"
           fi
-          ls -lh "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.7.rpk"
+          ls -lh "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.8.rpk"
 
       - name: Upload RPK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HyperSurf-RU-EN-v0.3.7-RPK
-          path: HyperSurf_RU_EN-v0.3.7.rpk
+          name: HyperSurf-RU-EN-v0.3.8-RPK
+          path: HyperSurf_RU_EN-v0.3.8.rpk
           if-no-files-found: error
           retention-days: 30
 
@@ -95,11 +95,11 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.7
-          name: HyperSurf RU/EN v0.3.7
+          tag_name: v0.3.8
+          name: HyperSurf RU/EN v0.3.8
           body: |
             Community Russian/English localization of HyperSurf for VelaOS.
             Built automatically. Physical-watch validation is still required.
           prerelease: true
           overwrite_files: true
-          files: HyperSurf_RU_EN-v0.3.7.rpk
+          files: HyperSurf_RU_EN-v0.3.8.rpk
