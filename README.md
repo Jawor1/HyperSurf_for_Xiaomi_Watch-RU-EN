@@ -4,7 +4,7 @@ A Russian/English localization of [HyperSurf](https://github.com/AetherZeng1145/
 
 ## Current status
 
-- Source revision: **0.3.6**.
+- Source revision: **0.3.8**.
 - Russian is the default interface language.
 - The interface language is changed in **Settings → Language**.
 - Russian and English keyboard layouts are included.
