@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the HyperSurf RU/EN 0.3.7 watch fixes to an extracted source tree."""
+"""Apply the HyperSurf RU/EN 0.3.8 watch fixes to an extracted source tree."""
 from pathlib import Path
 import sys
 
@@ -65,6 +65,12 @@ edit("src/pages/browser/browser.ux", fix_browser, "search query route parameter"
 
 # Start at the home page and send only first-time users to the welcome flow.
 def fix_home(s):
+    import_tag = '<import name="comp-input-method" src="../../components/InputMethod/InputMethod.ux"></import>\\n\\n'
+    if '<import name="comp-input-method"' in s:
+        raise SystemExit("InputMethod import already exists; refusing to apply this patch twice.")
+    if not s.startswith("<template>"):
+        raise SystemExit("Home page template does not start with the expected root tag.")
+    s = import_tag + s
     old_tpl = """<template>
   <div class="page-container">"""
     new_tpl = """<template>
@@ -158,8 +164,8 @@ edit("src/pages/protocol/zendes/zendes.ux", fix_protocol, "protocol back navigat
 def fix_manifest(s):
     if '"entry": "pages/welcome"' not in s:
         raise SystemExit("Manifest entry point was not the expected welcome page.")
-    s = s.replace('"versionName": "0.3.6"', '"versionName": "0.3.7"', 1)
-    s = s.replace('"versionCode": 9', '"versionCode": 10', 1)
+    s = s.replace('"versionName": "0.3.6"', '"versionName": "0.3.8"', 1)
+    s = s.replace('"versionCode": 9', '"versionCode": 11', 1)
     return s.replace('"entry": "pages/welcome"', '"entry": "pages/homeindex"', 1)
 edit("src/manifest.json", fix_manifest, "app entry and version metadata")
 
@@ -167,7 +173,7 @@ edit("src/manifest.json", fix_manifest, "app entry and version metadata")
 def bump_package(s):
     if '"version": "0.3.6"' not in s:
         raise SystemExit("Package version was not 0.3.6.")
-    return s.replace('"version": "0.3.6"', '"version": "0.3.7"', 1)
+    return s.replace('"version": "0.3.6"', '"version": "0.3.8"', 1)
 edit("package.json", bump_package, "package version")
 
 def bump_lock(s):
@@ -175,26 +181,26 @@ def bump_lock(s):
         raise SystemExit("Expected root package version entries in package-lock.json.")
     # Update only the lockfile root and packages[""] entries. A nested tool
     # package may independently have version 0.3.6 and must remain untouched.
-    return s.replace('"version": "0.3.6"', '"version": "0.3.7"', 2)
+    return s.replace('"version": "0.3.6"', '"version": "0.3.8"', 2)
 edit("package-lock.json", bump_lock, "lockfile version")
 
 def bump_about(s):
     if "Version 0.3.6" not in s or "Версия 0.3.6" not in s:
         raise SystemExit("About page version labels were not found.")
-    return s.replace("Version 0.3.6", "Version 0.3.7").replace("Версия 0.3.6", "Версия 0.3.7")
+    return s.replace("Version 0.3.6", "Version 0.3.8").replace("Версия 0.3.6", "Версия 0.3.8")
 edit("src/pages/settings/about/about.ux", bump_about, "About screen version")
 
 # Regression checks now assert the new route and first-run behavior.
 def fix_tests(s):
-    s = s.replace("manifest.versionName, '0.3.6'", "manifest.versionName, '0.3.7'")
-    s = s.replace("manifest.versionCode, 9", "manifest.versionCode, 10")
-    s = s.replace("read('package.json')).version, '0.3.6'", "read('package.json')).version, '0.3.7'")
-    s = s.replace("read('package-lock.json')).version, '0.3.6'", "read('package-lock.json')).version, '0.3.7'")
-    s = s.replace("assert.strictEqual(manifest.versionCode, 10);", "assert.strictEqual(manifest.versionCode, 10);\nassert.strictEqual(manifest.router.entry, 'pages/homeindex');", 1)
-    s = s.replace("assert.ok(home.includes('settings-button'));", "assert.ok(home.includes('settings-button'));\nassert.ok(home.includes('isCheckingWelcome'));\nassert.ok(home.includes(\"key: 'welcome_completed'\"));", 1)
+    s = s.replace("manifest.versionName, '0.3.6'", "manifest.versionName, '0.3.8'")
+    s = s.replace("manifest.versionCode, 9", "manifest.versionCode, 11")
+    s = s.replace("read('package.json')).version, '0.3.6'", "read('package.json')).version, '0.3.8'")
+    s = s.replace("read('package-lock.json')).version, '0.3.6'", "read('package-lock.json')).version, '0.3.8'")
+    s = s.replace("assert.strictEqual(manifest.versionCode, 11);", "assert.strictEqual(manifest.versionCode, 11);\nassert.strictEqual(manifest.router.entry, 'pages/homeindex');", 1)
+    s = s.replace("assert.ok(home.includes('settings-button'));", "assert.ok(home.includes('settings-button'));\nassert.ok(home.includes('<import name=\\\"comp-input-method\\\"'));\nassert.ok(home.includes('isCheckingWelcome'));\nassert.ok(home.includes(\"key: 'welcome_completed'\"));", 1)
     s = s.replace("assert.ok(browser.includes('parseGoogleMobile'));", "assert.ok(browser.includes('parseGoogleMobile'));\nassert.ok(browser.includes('protected: {'));\nassert.ok(browser.includes(\"searchText: ''\"));", 1)
-    s = s.replace("Версия 0.3.6", "Версия 0.3.7").replace("Version 0.3.6", "Version 0.3.7")
+    s = s.replace("Версия 0.3.6", "Версия 0.3.8").replace("Version 0.3.6", "Version 0.3.8")
     return s
 edit("tests/localization.test.js", fix_tests, "regression tests")
 
-print("HyperSurf RU/EN 0.3.7 source fixes applied.")
+print("HyperSurf RU/EN 0.3.8 source fixes applied.")
