@@ -155,8 +155,10 @@ def bump_package(s):
 edit("package.json", bump_package, "package version")
 
 def bump_lock(s):
-    if s.count('"version": "0.3.6"') != 2:
-        raise SystemExit("Expected two root package version entries in package-lock.json.")
+    if s.count('"version": "0.3.6"') < 2:
+        raise SystemExit("Expected root package version entries in package-lock.json.")
+    # Update only the lockfile root and packages[""] entries. A nested tool
+    # package may independently have version 0.3.6 and must remain untouched.
     return s.replace('"version": "0.3.6"', '"version": "0.3.7"', 2)
 edit("package-lock.json", bump_lock, "lockfile version")
 
