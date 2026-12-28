@@ -69,6 +69,17 @@
      hideKeyboard() { this.isKeyboardHidden = true; },
 --- a/src/manifest.json
 +++ b/src/manifest.json
+@@ -1,8 +1,8 @@
+ {
+   "package": "com.zendes.hypersurf.ruen",
+   "name": "HyperSurf RU EN",
+-  "versionName": "0.3.6",
+-  "versionCode": 9,
++  "versionName": "0.3.7",
++  "versionCode": 10,
+   "minPlatformVersion": 1000,
+   "icon": "/common/logo.png",
+   "deviceTypeList": [
 @@ -27,7 +27,7 @@
      "designWidth": "device-width"
    },
@@ -91,16 +102,62 @@
    }
  }
  
+--- a/src/pages/settings/about/about.ux
++++ b/src/pages/settings/about/about.ux
+@@ -16,7 +16,7 @@
+           <div class="logo-section">
+             <image class="app-logo" src="../../../common/logo.png"></image>
+             <text class="app-name">{{lang === 'en' ? 'HyperSurf Browser' : 'HyperSurf · браузер'}}</text>
+-            <text class="version">{{lang === 'en' ? 'Version 0.3.6' : 'Версия 0.3.6'}}</text>
++            <text class="version">{{lang === 'en' ? 'Version 0.3.7' : 'Версия 0.3.7'}}</text>
+           </div>
+         </div>
+ 
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "hypersurf-ru-en",
+-  "version": "0.3.6",
++  "version": "0.3.7",
+   "description": "Russian and English localization of HyperSurf for Xiaomi Watch S / VelaOS",
+   "engines": {
+     "node": ">=8.10"
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "hypersurf-ru-en",
+-  "version": "0.3.6",
++  "version": "0.3.7",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "hypersurf-ru-en",
+-      "version": "0.3.6",
++      "version": "0.3.7",
+       "devDependencies": {
+         "@aiot-toolkit/jsc": "^1.0.3",
+         "aiot-toolkit": "^2.0.4"
 --- a/tests/localization.test.js
 +++ b/tests/localization.test.js
-@@ -7,6 +7,7 @@
+@@ -5,10 +5,11 @@
+ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+ const manifest = JSON.parse(read('src/manifest.json'));
  assert.strictEqual(manifest.package, 'com.zendes.hypersurf.ruen');
- assert.strictEqual(manifest.versionName, '0.3.6');
- assert.strictEqual(manifest.versionCode, 9);
+-assert.strictEqual(manifest.versionName, '0.3.6');
+-assert.strictEqual(manifest.versionCode, 9);
+-assert.strictEqual(JSON.parse(read('package.json')).version, '0.3.6');
+-assert.strictEqual(JSON.parse(read('package-lock.json')).version, '0.3.6');
++assert.strictEqual(manifest.versionName, '0.3.7');
++assert.strictEqual(manifest.versionCode, 10);
 +assert.strictEqual(manifest.router.entry, 'pages/homeindex');
- assert.strictEqual(JSON.parse(read('package.json')).version, '0.3.6');
- assert.strictEqual(JSON.parse(read('package-lock.json')).version, '0.3.6');
++assert.strictEqual(JSON.parse(read('package.json')).version, '0.3.7');
++assert.strictEqual(JSON.parse(read('package-lock.json')).version, '0.3.7');
  assert.strictEqual(manifest.router.pages['pages/settings/language'].component, 'language');
+ const languagePage = read('src/pages/settings/language/language.ux');
+ assert.ok(languagePage.includes("selectLanguage('ru')"));
 @@ -21,6 +22,9 @@
  assert.ok(home.includes('footer-hint'));
  assert.ok(home.includes('Поиск или адрес сайта'));
@@ -118,3 +175,13 @@
  assert.ok(browser.includes('РЕЖИМ ЧТЕНИЯ'));
  assert.ok(browser.includes('function htmlToReadableText'));
  assert.ok(browser.includes('const maxLength = 4000'));
+@@ -40,7 +46,7 @@
+ assert.ok(browser.includes("const requestEngine = isDirectUrl ? 'URL' : engine"));
+ assert.ok(browser.includes('this.parseSearchResults(response.data, requestEngine, searchUrl)'));
+ assert.ok(browser.includes("if (engine === 'URL')"));
+-assert.ok(read('src/pages/settings/about/about.ux').includes('Версия 0.3.6'));
+-assert.ok(read('src/pages/settings/about/about.ux').includes('Version 0.3.6'));
++assert.ok(read('src/pages/settings/about/about.ux').includes('Версия 0.3.7'));
++assert.ok(read('src/pages/settings/about/about.ux').includes('Version 0.3.7'));
+ for (const file of ['src/i18n/ru.json', 'src/i18n/en.json', 'src/i18n/defaults.json']) JSON.parse(read(file));
+ console.log('PASS: RU/EN settings, settings-only language selection, keyboard cleanup, separate package identity, and browser parser routing.');
