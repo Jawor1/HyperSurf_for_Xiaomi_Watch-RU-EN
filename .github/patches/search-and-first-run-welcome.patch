@@ -1,0 +1,120 @@
+--- a/src/pages/browser/browser.ux
++++ b/src/pages/browser/browser.ux
+@@ -219,8 +219,11 @@
+   }
+ 
+   export default {
++    protected: {
++      // Vela Quick App injects router.push params into declared protected fields.
++      searchText: ''
++    },
+     data: {
+-      searchText: '',
+       pageTitle: '',
+       results: [],
+       loading: true,
+--- a/src/pages/homeindex/homeindex.ux
++++ b/src/pages/homeindex/homeindex.ux
+@@ -1,5 +1,6 @@
+ <template>
+-  <div class="page-container">
++  <div class="startup-check" if="{{isCheckingWelcome}}"></div>
++  <div class="page-container" if="{{!isCheckingWelcome}}">
+     <div class="scroll-content">
+       <div class="brand-mark">
+         <img class="brand-logo" src="../../common/logo.png" />
+@@ -33,6 +34,11 @@
+ </template>
+ 
+ <style>
++  .startup-check {
++    width: 466px;
++    height: 466px;
++    background-color: #080D18;
++  }
+   .page-container {
+     width: 466px;
+     height: 466px;
+@@ -138,11 +144,30 @@
+   export default {
+     data: {
+       isKeyboardHidden: true,
++      isCheckingWelcome: true,
+       searchText: "",
+       lang: 'ru'
+     },
+-    onInit() { this.loadLanguage(); },
++    onInit() {
++      this.loadLanguage();
++      this.checkWelcomeStatus();
++    },
+     onShow() { this.loadLanguage(); },
++    checkWelcomeStatus() {
++      storage.get({
++        key: 'welcome_completed',
++        success: (value) => {
++          if (value === '1') {
++            this.isCheckingWelcome = false;
++          } else {
++            router.replace({ uri: 'pages/welcome' });
++          }
++        },
++        fail: () => {
++          router.replace({ uri: 'pages/welcome' });
++        }
++      });
++    },
+     loadLanguage() { storage.get({ key: 'app_language', success: (value) => { this.lang = value === 'en' ? 'en' : 'ru'; }, fail: () => { this.lang = 'ru'; } }); },
+     showKeyboard() { this.isKeyboardHidden = false; },
+     hideKeyboard() { this.isKeyboardHidden = true; },
+--- a/src/manifest.json
++++ b/src/manifest.json
+@@ -27,7 +27,7 @@
+     "designWidth": "device-width"
+   },
+   "router": {
+-    "entry": "pages/welcome",
++    "entry": "pages/homeindex",
+     "pages": {
+       "pages/welcome": {
+         "component": "welcome"
+--- a/src/pages/protocol/zendes/zendes.ux
++++ b/src/pages/protocol/zendes/zendes.ux
+@@ -264,9 +264,7 @@
+   },
+ 
+   goBack() {
+-    router.back({
+-      uri: 'pages/welcome'
+-    });
++    router.back();
+   }
+ }
+ 
+--- a/tests/localization.test.js
++++ b/tests/localization.test.js
+@@ -7,6 +7,7 @@
+ assert.strictEqual(manifest.package, 'com.zendes.hypersurf.ruen');
+ assert.strictEqual(manifest.versionName, '0.3.6');
+ assert.strictEqual(manifest.versionCode, 9);
++assert.strictEqual(manifest.router.entry, 'pages/homeindex');
+ assert.strictEqual(JSON.parse(read('package.json')).version, '0.3.6');
+ assert.strictEqual(JSON.parse(read('package-lock.json')).version, '0.3.6');
+ assert.strictEqual(manifest.router.pages['pages/settings/language'].component, 'language');
+@@ -21,6 +22,9 @@
+ assert.ok(home.includes('footer-hint'));
+ assert.ok(home.includes('Поиск или адрес сайта'));
+ assert.ok(home.includes('settings-button'));
++assert.ok(home.includes('isCheckingWelcome'));
++assert.ok(home.includes("key: 'welcome_completed'"));
++assert.ok(home.includes("router.replace({ uri: 'pages/welcome' })"));
+ const keyboard = read('src/components/InputMethod/InputMethod.ux');
+ assert.ok(keyboard.includes('ruKeys'));
+ assert.ok(keyboard.includes('Пробел'));
+@@ -33,6 +37,8 @@
+ assert.ok(browser.includes('parseGoogleMobile'));
++assert.ok(browser.includes('protected: {'));
++assert.ok(browser.includes("searchText: ''"));
+ assert.ok(browser.includes('РЕЖИМ ЧТЕНИЯ'));
+ assert.ok(browser.includes('function htmlToReadableText'));
+ assert.ok(browser.includes('const maxLength = 4000'));
