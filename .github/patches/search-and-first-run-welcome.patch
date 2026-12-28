@@ -1,18 +1,24 @@
 --- a/src/pages/browser/browser.ux
 +++ b/src/pages/browser/browser.ux
-@@ -219,8 +219,11 @@
+@@ -219,8 +219,17 @@
    }
  
    export default {
+-    data: {
++    // Vela Quick App route parameters must be declared in protected.
++    // Page state lives here too because protected cannot coexist with data.
 +    protected: {
-+      // Vela Quick App injects router.push params into declared protected fields.
-+      searchText: ''
-+    },
-     data: {
--      searchText: '',
++      searchText: '',
        pageTitle: '',
        results: [],
        loading: true,
+       historyStack: [],
+       isReadingMode: false,
+       titleTimer: null,
+       scrollPosition: 0,
+       needsScrolling: false,
+       lang: 'ru'
+     },
 --- a/src/pages/homeindex/homeindex.ux
 +++ b/src/pages/homeindex/homeindex.ux
 @@ -1,5 +1,6 @@
@@ -120,7 +126,7 @@
    "name": "hypersurf-ru-en",
 -  "version": "0.3.6",
 +  "version": "0.3.7",
-   "description": "Russian and English localization of HyperSurf for Xiaomi Watch S / VelaOS",
+   "description": "Russian and English localization of HyperSurf for Xiaomi Watch / VelaOS",
    "engines": {
      "node": ">=8.10"
 --- a/package-lock.json
@@ -183,5 +189,5 @@
 -assert.ok(read('src/pages/settings/about/about.ux').includes('Version 0.3.6'));
 +assert.ok(read('src/pages/settings/about/about.ux').includes('Версия 0.3.7'));
 +assert.ok(read('src/pages/settings/about/about.ux').includes('Version 0.3.7'));
- for (const file of ['src/i18n/ru.json', 'src/i18n/en.json', 'src/i18n/defaults.json']) JSON.parse(read(file));
+ for (const file of ['src/i18n/ru.json', 'src/i18n/en.json', 'src/i18n/defaults.json']) JSON.parse(file);
  console.log('PASS: RU/EN settings, settings-only language selection, keyboard cleanup, separate package identity, and browser parser routing.');
