@@ -9,6 +9,7 @@ on:
       - ".source-zip-parts/**"
       - ".github/workflows/build.yml"
       - ".github/patches/**"
+      - ".github/scripts/**"
 
 permissions:
   contents: write
@@ -41,31 +42,6 @@ jobs:
           unzip -t "$ARCHIVE"
           mkdir -p source
           unzip -q "$ARCHIVE" -d source
-          INPUT_FILE="$(find source -path '*/src/components/InputMethod/InputMethod.ux' -print -quit)"
-          if [ -z "$INPUT_FILE" ]; then
-            echo "InputMethod.ux was not found in the source archive."
-            exit 1
-          fi
-          INPUT_FILE="$INPUT_FILE" python3 - <<'PY'
-          import os
-          from pathlib import Path
-
-          path = Path(os.environ["INPUT_FILE"])
-          source = path.read_text(encoding="utf-8")
-          fixes = [
-              ('show="{{&& !numFlag}}"', 'show="{{!numFlag}}"', 1),
-              ('show="{{&&!numFlag && lang !== \'ru\'}}"', 'show="{{!numFlag && lang !== \'ru\'}}"', 3),
-          ]
-          for broken, corrected, expected_count in fixes:
-              actual_count = source.count(broken)
-              if actual_count != expected_count:
-                  raise SystemExit(
-                      f"Expected {expected_count} occurrence(s) of {broken!r}, found {actual_count}"
-                  )
-              source = source.replace(broken, corrected)
-          path.write_text(source, encoding="utf-8")
-          print("Patched 4 invalid Vela template show expressions in InputMethod.ux")
-          PY
           PACKAGE_JSON="$(find source -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
           if [ -z "$PACKAGE_JSON" ]; then
             echo "package.json was not found inside the source archive."
@@ -75,8 +51,8 @@ jobs:
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
           test -f "$APP_DIR/package-lock.json"
           test -f "$APP_DIR/src/manifest.json"
-          echo "Applying repository source patches..."
-          (cd "$APP_DIR" && patch -p1 --forward < "$GITHUB_WORKSPACE/.github/patches/search-and-first-run-welcome.patch")
+          echo "Applying source fixes for HyperSurf RU/EN 0.3.7..."
+          python3 "$GITHUB_WORKSPACE/.github/scripts/apply_fixes.py" "$APP_DIR"
 
       - name: Install locked dependencies
         run: npm ci
