@@ -40,6 +40,10 @@ def fix_keyboard_query_display(s):
     bar_anchor = '<div style="position: absolute;top:38px;left:78px;width:324px;height:52px;background-color:rgb(38,38,38);border-radius: 12px;border: 3px solid #333333" show="{{downFlag===\'\'&& !numFlag}}"></div>'
     bar_replacement = bar_anchor + '\n          <div class="query-value-wrap" show="{{downFlag===\'\'}}"><text class="query-value">{{value}}</text></div>'
     if bar_anchor not in s:
+        print("DEBUG InputMethod top/bar candidates:")
+        for line in s.splitlines():
+            if "top:" in line or "props:" in line or "hide:" in line or "position: absolute" in line:
+                print("DEBUG:", line[:500])
         raise SystemExit("InputMethod top search bar anchor not found.")
     s = s.replace(bar_anchor, bar_replacement, 1)
     style_anchor = '</style>'
