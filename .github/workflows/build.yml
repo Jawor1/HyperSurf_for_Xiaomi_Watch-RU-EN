@@ -1,0 +1,93 @@
+name: Build HyperSurf RU EN
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Locate and extract source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="$(find . -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          if [ -z "$ARCHIVE" ]; then
+            echo "No source ZIP found in repository root."
+            exit 1
+          fi
+          mkdir -p source
+          unzip -q "$ARCHIVE" -d source
+          PACKAGE_JSON="$(find source -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
+          if [ -z "$PACKAGE_JSON" ]; then
+            echo "package.json was not found inside the source archive."
+            exit 1
+          fi
+          APP_DIR="${PACKAGE_JSON%/package.json}"
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          test -f "$APP_DIR/package-lock.json"
+          test -f "$APP_DIR/src/manifest.json"
+
+      - name: Install locked dependencies
+        run: npm ci
+        working-directory: ${{ env.APP_DIR }}
+
+      - name: Run source tests
+        run: npm test
+        working-directory: ${{ env.APP_DIR }}
+
+      - name: Build and verify RPK
+        shell: bash
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          set -uo pipefail
+          npm run build 2>&1 | tee build.log
+          BUILD_STATUS=${PIPESTATUS[0]}
+          RPK="$(find . -type f -name '*.rpk' -not -path './node_modules/*' -print -quit)"
+          if [ -z "$RPK" ] || [ ! -s "$RPK" ]; then
+            echo "ERROR: build did not produce a non-empty .rpk file."
+            cat build.log
+            exit 1
+          fi
+          cp "$RPK" "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.6.rpk"
+          test -s "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.6.rpk"
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "ERROR: npm run build returned a non-zero exit code."
+            exit "$BUILD_STATUS"
+          fi
+          ls -lh "$GITHUB_WORKSPACE/HyperSurf_RU_EN-v0.3.6.rpk"
+
+      - name: Upload RPK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperSurf-RU-EN-v0.3.6-RPK
+          path: HyperSurf_RU_EN-v0.3.6.rpk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub pre-release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.3.6
+          name: HyperSurf RU/EN v0.3.6
+          body: |
+            Community Russian/English localization of HyperSurf for VelaOS.
+
+            This pre-release was created by the automated build workflow. Please test on a physical watch and report compatibility issues.
+          prerelease: true
+          overwrite_files: true
+          files: HyperSurf_RU_EN-v0.3.6.rpk
