@@ -68,14 +68,20 @@ def fix_home(s):
     old_tpl = """<template>
   <div class="page-container">"""
     new_tpl = """<template>
-  <div class="startup-check" if="{{isCheckingWelcome}}"></div>
-  <div class="page-container" if="{{!isCheckingWelcome}}">"""
+  <div class="page-root">
+    <div class="startup-check" if="{{isCheckingWelcome}}"></div>
+    <div class="page-container" if="{{!isCheckingWelcome}}">"""
     if old_tpl not in s:
         raise SystemExit("Home page template does not match expected v0.3.6 source.")
     s = s.replace(old_tpl, new_tpl, 1)
     old_style = """<style>
   .page-container {"""
     new_style = """<style>
+  .page-root {
+    width: 466px;
+    height: 466px;
+    background-color: #080D18;
+  }
   .startup-check {
     width: 466px;
     height: 466px;
@@ -85,6 +91,16 @@ def fix_home(s):
     if old_style not in s:
         raise SystemExit("Home page style anchor not found.")
     s = s.replace(old_style, new_style, 1)
+    old_close = """    ></comp-input-method>
+  </div>
+</template>"""
+    new_close = """    ></comp-input-method>
+    </div>
+  </div>
+</template>"""
+    if old_close not in s:
+        raise SystemExit("Home page closing template block not found.")
+    s = s.replace(old_close, new_close, 1)
     old_logic = """    data: {
       isKeyboardHidden: true,
       searchText: "",
