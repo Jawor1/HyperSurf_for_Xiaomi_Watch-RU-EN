@@ -65,7 +65,7 @@ edit("src/pages/browser/browser.ux", fix_browser, "search query route parameter"
 
 # Start at the home page and send only first-time users to the welcome flow.
 def fix_home(s):
-    import_tag = '<import name="comp-input-method" src="../../components/InputMethod/InputMethod.ux"></import>\\n\\n'
+    import_tag = '<import name="comp-input-method" src="../../components/InputMethod/InputMethod.ux"></import>\n\n'
     if '<import name="comp-input-method"' in s:
         raise SystemExit("InputMethod import already exists; refusing to apply this patch twice.")
     if not s.startswith("<template>"):
@@ -197,7 +197,7 @@ def fix_tests(s):
     s = s.replace("read('package.json')).version, '0.3.6'", "read('package.json')).version, '0.3.8'")
     s = s.replace("read('package-lock.json')).version, '0.3.6'", "read('package-lock.json')).version, '0.3.8'")
     s = s.replace("assert.strictEqual(manifest.versionCode, 11);", "assert.strictEqual(manifest.versionCode, 11);\nassert.strictEqual(manifest.router.entry, 'pages/homeindex');", 1)
-    s = s.replace("assert.ok(home.includes('settings-button'));", "assert.ok(home.includes('settings-button'));\nassert.ok(home.includes('<import name=\\\"comp-input-method\\\"'));\nassert.ok(home.includes('isCheckingWelcome'));\nassert.ok(home.includes(\"key: 'welcome_completed'\"));", 1)
+    s = s.replace("assert.ok(home.includes('settings-button'));", "assert.ok(home.includes('settings-button'));\nassert.ok(home.includes('<import name=\"comp-input-method\"'));\nassert.ok(home.includes('isCheckingWelcome'));\nassert.ok(home.includes(\"key: 'welcome_completed'\"));", 1)
     s = s.replace("assert.ok(browser.includes('parseGoogleMobile'));", "assert.ok(browser.includes('parseGoogleMobile'));\nassert.ok(browser.includes('protected: {'));\nassert.ok(browser.includes(\"searchText: ''\"));", 1)
     s = s.replace("Версия 0.3.6", "Версия 0.3.8").replace("Version 0.3.6", "Version 0.3.8")
     return s
