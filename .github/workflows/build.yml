@@ -65,7 +65,7 @@ jobs:
           path.write_text(source, encoding="utf-8")
           print("Patched 4 invalid Vela template show expressions in InputMethod.ux")
           PY
-          PACKAGE_JSON="$(find source -type f -name package.json -not -path '*/node_modules/*' -print -quit)""$(find source -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
+          PACKAGE_JSON="$(find source -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
           if [ -z "$PACKAGE_JSON" ]; then
             echo "package.json was not found inside the source archive."
             exit 1
