@@ -20,15 +20,20 @@ jobs:
         with:
           node-version: 20
 
-      - name: Locate and extract source archive
+      - name: Reassemble source archive
         shell: bash
         run: |
           set -euo pipefail
           ARCHIVE="$(find . -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          if [ -z "$ARCHIVE" ] && [ -d ".source-zip-parts" ]; then
+            cat .source-zip-parts/*.b64 | base64 --decode > HyperSurf-source.zip
+            ARCHIVE="HyperSurf-source.zip"
+          fi
           if [ -z "$ARCHIVE" ]; then
-            echo "No source ZIP found in repository root."
+            echo "No source ZIP or encoded source archive parts found."
             exit 1
           fi
+          unzip -t "$ARCHIVE"
           mkdir -p source
           unzip -q "$ARCHIVE" -d source
           PACKAGE_JSON="$(find source -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
@@ -86,8 +91,7 @@ jobs:
           name: HyperSurf RU/EN v0.3.6
           body: |
             Community Russian/English localization of HyperSurf for VelaOS.
-
-            This pre-release was created by the automated build workflow. Please test on a physical watch and report compatibility issues.
+            Built automatically. Physical-watch validation is still required.
           prerelease: true
           overwrite_files: true
           files: HyperSurf_RU_EN-v0.3.6.rpk
