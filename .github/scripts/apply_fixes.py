@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the HyperSurf RU/EN 0.3.8 watch fixes to an extracted source tree."""
+"""Apply the HyperSurf RU/EN 0.3.9 watch fixes to an extracted source tree."""
 from pathlib import Path
 import sys
 
@@ -27,6 +27,28 @@ def fix_keyboard(s):
         s = s.replace(broken, corrected)
     return s
 edit("src/components/InputMethod/InputMethod.ux", fix_keyboard, "keyboard template compatibility")
+
+# Keep the typed query visible in the keyboard's top bar while the keyboard is open.
+def fix_keyboard_query_display(s):
+    if "query-value" in s:
+        raise SystemExit("Keyboard query display patch already exists.")
+    props_anchor = '    props: {\n      hide: {'
+    props_replacement = '    props: {\n      value: { default: "" },\n      hide: {'
+    if props_anchor not in s:
+        raise SystemExit("InputMethod props block not found.")
+    s = s.replace(props_anchor, props_replacement, 1)
+    bar_anchor = '<div style="position: absolute;top:38px;left:78px;width:324px;height:52px;background-color:rgb(38,38,38);border-radius: 12px;border: 3px solid #333333" show="{{downFlag===\'\'&& !numFlag}}"></div>'
+    bar_replacement = bar_anchor + '\n          <div class="query-value-wrap" show="{{downFlag===\'\'}}"><text class="query-value">{{value}}</text></div>'
+    if bar_anchor not in s:
+        raise SystemExit("InputMethod top search bar anchor not found.")
+    s = s.replace(bar_anchor, bar_replacement, 1)
+    style_anchor = '</style>'
+    styles = '  .query-value-wrap { position:absolute; top:39px; left:86px; width:264px; height:48px; justify-content:center; z-index:900; }\n  .query-value { color:#FFFFFF; font-size:20px; width:260px; height:44px; lines:1; text-overflow:ellipsis; text-align:left; }\n'
+    if style_anchor not in s:
+        raise SystemExit("InputMethod style closing tag not found.")
+    s = s.replace(style_anchor, styles + style_anchor, 1)
+    return s
+edit("src/components/InputMethod/InputMethod.ux", fix_keyboard_query_display, "live search query display")
 
 # Receive router.push({params:{searchText}}) as a Vela protected page property.
 def fix_browser(s):
@@ -62,6 +84,84 @@ def fix_browser(s):
         raise SystemExit("Browser page model does not match expected v0.3.6 source.")
     return s.replace(old, new, 1)
 edit("src/pages/browser/browser.ux", fix_browser, "search query route parameter")
+
+# Parse Bing's lightweight RSS output first, with tolerant HTML parsing as fallback.
+def fix_browser_search(s):
+    if "parseBingRss" in s:
+        raise SystemExit("Browser search parser patch already exists.")
+    parser_anchor = "  function parseBingMobile(html) {"
+    parser_helpers = r'''  function cleanSearchText(value) {
+    return (value || '')
+      .replace(/<!\[CDATA\[/g, '').replace(/\]\]>/g, '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&amp;/g, '&').replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&#(\d+);/g, function (_, code) { return String.fromCharCode(parseInt(code, 10)); })
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function parseBingRss(xml) {
+    const items = (xml || '').match(/<item\b[\s\S]*?<\/item>/gi) || [];
+    const results = [];
+    for (const item of items) {
+      const titleMatch = item.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const linkMatch = item.match(/<link[^>]*>([\s\S]*?)<\/link>/i);
+      const descMatch = item.match(/<description[^>]*>([\s\S]*?)<\/description>/i);
+      const title = titleMatch ? cleanSearchText(titleMatch[1]) : '';
+      const url = linkMatch ? cleanSearchText(linkMatch[1]) : '';
+      const desc = descMatch ? cleanSearchText(descMatch[1]) : '';
+      if (title && /^https?:\/\//i.test(url)) {
+        results.push({ title: title, url: url, desc: desc || 'Описание отсутствует' });
+      }
+    }
+    return results;
+  }
+
+  function parseGoogleMobile(html) {
+    const results = [];
+    const anchors = (html || '').match(/<a\b[^>]*href=["'][^"']+["'][^>]*>[\s\S]*?<\/a>/gi) || [];
+    for (const anchor of anchors) {
+      const hrefMatch = anchor.match(/href=["']([^"']+)["']/i);
+      const title = cleanSearchText(anchor);
+      if (!hrefMatch || !title || title.length < 3) continue;
+      let url = hrefMatch[1].replace(/&amp;/g, '&');
+      const redirectMatch = url.match(/[?&](?:q|url)=([^&]+)/i);
+      if (url.startsWith('/url?') && redirectMatch) {
+        try { url = decodeURIComponent(redirectMatch[1]); } catch (e) {}
+      }
+      if (!/^https?:\/\//i.test(url)) continue;
+      if (/google\.com|gstatic\.com|googleapis\.com/i.test(url)) continue;
+      if (results.some(function (item) { return item.url === url; })) continue;
+      results.push({ title: title, url: url, desc: '' });
+      if (results.length >= 12) break;
+    }
+    return results;
+  }
+
+'''
+    if parser_anchor not in s:
+        raise SystemExit("Browser parser insertion point not found.")
+    s = s.replace(parser_anchor, parser_helpers + parser_anchor, 1)
+    bing_start = "  function parseBingMobile(html) {\n    const results = [];"
+    bing_new = "  function parseBingMobile(html) {\n    const rssResults = parseBingRss(html);\n    if (rssResults.length > 0) return rssResults;\n    const results = [];"
+    if bing_start not in s:
+        raise SystemExit("Bing HTML parser start not found.")
+    s = s.replace(bing_start, bing_new, 1)
+    google_pattern = r"        case 'Google':[\s\S]*?(?=        default:)"
+    google_replacement = "        case 'Google': return parseGoogleMobile(html);\n"
+    import re
+    s, count = re.subn(google_pattern, google_replacement, s, count=1)
+    if count != 1:
+        raise SystemExit("Google placeholder branch was not found.")
+    tick = chr(96)
+    dollar = chr(36)
+    old_url = "case 'Bing': return " + tick + "https://www.bing.com/search?q=" + dollar + "{encodedQuery}" + tick + ";"
+    new_url = "case 'Bing': return " + tick + "https://www.bing.com/search?format=rss&q=" + dollar + "{encodedQuery}" + tick + ";"
+    if old_url not in s:
+        raise SystemExit("Original Bing search URL was not found.")
+    s = s.replace(old_url, new_url, 1)
+    return s
+edit("src/pages/browser/browser.ux", fix_browser_search, "RSS and Google search parsing")
 
 # Start at the home page and send only first-time users to the welcome flow.
 def fix_home(s):
@@ -100,7 +200,8 @@ def fix_home(s):
     old_close = """    ></comp-input-method>
   </div>
 </template>"""
-    new_close = """    ></comp-input-method>
+    new_close = """      value="{{searchText}}"
+    ></comp-input-method>
     </div>
   </div>
 </template>"""
@@ -164,8 +265,8 @@ edit("src/pages/protocol/zendes/zendes.ux", fix_protocol, "protocol back navigat
 def fix_manifest(s):
     if '"entry": "pages/welcome"' not in s:
         raise SystemExit("Manifest entry point was not the expected welcome page.")
-    s = s.replace('"versionName": "0.3.6"', '"versionName": "0.3.8"', 1)
-    s = s.replace('"versionCode": 9', '"versionCode": 11', 1)
+    s = s.replace('"versionName": "0.3.6"', '"versionName": "0.3.9"', 1)
+    s = s.replace('"versionCode": 9', '"versionCode": 12', 1)
     return s.replace('"entry": "pages/welcome"', '"entry": "pages/homeindex"', 1)
 edit("src/manifest.json", fix_manifest, "app entry and version metadata")
 
@@ -173,7 +274,7 @@ edit("src/manifest.json", fix_manifest, "app entry and version metadata")
 def bump_package(s):
     if '"version": "0.3.6"' not in s:
         raise SystemExit("Package version was not 0.3.6.")
-    return s.replace('"version": "0.3.6"', '"version": "0.3.8"', 1)
+    return s.replace('"version": "0.3.6"', '"version": "0.3.9"', 1)
 edit("package.json", bump_package, "package version")
 
 def bump_lock(s):
@@ -181,26 +282,26 @@ def bump_lock(s):
         raise SystemExit("Expected root package version entries in package-lock.json.")
     # Update only the lockfile root and packages[""] entries. A nested tool
     # package may independently have version 0.3.6 and must remain untouched.
-    return s.replace('"version": "0.3.6"', '"version": "0.3.8"', 2)
+    return s.replace('"version": "0.3.6"', '"version": "0.3.9"', 2)
 edit("package-lock.json", bump_lock, "lockfile version")
 
 def bump_about(s):
     if "Version 0.3.6" not in s or "Версия 0.3.6" not in s:
         raise SystemExit("About page version labels were not found.")
-    return s.replace("Version 0.3.6", "Version 0.3.8").replace("Версия 0.3.6", "Версия 0.3.8")
+    return s.replace("Version 0.3.6", "Version 0.3.9").replace("Версия 0.3.6", "Версия 0.3.9")
 edit("src/pages/settings/about/about.ux", bump_about, "About screen version")
 
 # Regression checks now assert the new route and first-run behavior.
 def fix_tests(s):
-    s = s.replace("manifest.versionName, '0.3.6'", "manifest.versionName, '0.3.8'")
-    s = s.replace("manifest.versionCode, 9", "manifest.versionCode, 11")
-    s = s.replace("read('package.json')).version, '0.3.6'", "read('package.json')).version, '0.3.8'")
-    s = s.replace("read('package-lock.json')).version, '0.3.6'", "read('package-lock.json')).version, '0.3.8'")
-    s = s.replace("assert.strictEqual(manifest.versionCode, 11);", "assert.strictEqual(manifest.versionCode, 11);\nassert.strictEqual(manifest.router.entry, 'pages/homeindex');", 1)
-    s = s.replace("assert.ok(home.includes('settings-button'));", "assert.ok(home.includes('settings-button'));\nassert.ok(home.includes('<import name=\"comp-input-method\"'));\nassert.ok(home.includes('isCheckingWelcome'));\nassert.ok(home.includes(\"key: 'welcome_completed'\"));", 1)
-    s = s.replace("assert.ok(browser.includes('parseGoogleMobile'));", "assert.ok(browser.includes('parseGoogleMobile'));\nassert.ok(browser.includes('protected: {'));\nassert.ok(browser.includes(\"searchText: ''\"));", 1)
-    s = s.replace("Версия 0.3.6", "Версия 0.3.8").replace("Version 0.3.6", "Version 0.3.8")
+    s = s.replace("manifest.versionName, '0.3.6'", "manifest.versionName, '0.3.9'")
+    s = s.replace("manifest.versionCode, 9", "manifest.versionCode, 12")
+    s = s.replace("read('package.json')).version, '0.3.6'", "read('package.json')).version, '0.3.9'")
+    s = s.replace("read('package-lock.json')).version, '0.3.6'", "read('package-lock.json')).version, '0.3.9'")
+    s = s.replace("assert.strictEqual(manifest.versionCode, 12);", "assert.strictEqual(manifest.versionCode, 12);\nassert.strictEqual(manifest.router.entry, 'pages/homeindex');", 1)
+    s = s.replace("assert.ok(home.includes('settings-button'));", "assert.ok(home.includes('settings-button'));\nassert.ok(home.includes('<import name=\"comp-input-method\"'));\nassert.ok(home.includes('isCheckingWelcome'));\nassert.ok(home.includes('value=\"{{searchText}}\"'));\nassert.ok(home.includes(\"key: 'welcome_completed'\"));", 1)
+    s = s.replace("assert.ok(browser.includes('parseGoogleMobile'));", "assert.ok(browser.includes('parseGoogleMobile'));\nassert.ok(browser.includes('protected: {'));\nassert.ok(browser.includes(\"searchText: ''\"));\nassert.ok(browser.includes('parseBingRss'));\nassert.ok(browser.includes('format=rss&q='));", 1)
+    s = s.replace("Версия 0.3.6", "Версия 0.3.9").replace("Version 0.3.6", "Version 0.3.9")
     return s
 edit("tests/localization.test.js", fix_tests, "regression tests")
 
-print("HyperSurf RU/EN 0.3.8 source fixes applied.")
+print("HyperSurf RU/EN 0.3.9 source fixes applied.")
