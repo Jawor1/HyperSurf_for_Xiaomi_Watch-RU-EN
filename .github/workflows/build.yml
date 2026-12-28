@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - "*.zip"
+      - ".source-zip-parts/**"
 
 permissions:
   contents: write
